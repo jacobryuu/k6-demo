@@ -1,0 +1,30 @@
+groups:
+  - name: k6-load-test-alerts
+    interval: 10s
+    rules:
+      - alert: K6HighHttpFailureRate
+        expr: avg(k6_http_req_failed_rate) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: k6 HTTP failure rate is high
+          description: "HTTP failure rate is above 5% for more than 1 minute."
+
+      - alert: K6HighP95Latency
+        expr: avg(k6_http_req_duration_seconds_p95) > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: k6 p95 latency is high
+          description: "HTTP p95 latency is above 1 second for more than 1 minute."
+
+      - alert: K6LowCheckSuccessRate
+        expr: avg(k6_checks_rate) < 0.99
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: k6 check success rate is low
+          description: "k6 check success rate is below 99% for more than 1 minute."

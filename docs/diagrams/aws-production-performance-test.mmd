@@ -1,0 +1,45 @@
+flowchart LR
+  operator["Operator / QA Engineer"] --> pipeline["CI/CD or Runbook\nGitHub Actions / CodeBuild"]
+  pipeline --> ecs["k6 runners\nECS Fargate or EC2 Auto Scaling"]
+  pipeline --> s3["S3\nscripts, summaries, reports"]
+
+  subgraph test_vpc["AWS Account - Performance Test VPC"]
+    direction TB
+    ecs
+    nat["NAT Gateway\nfor public target access"]
+    vpce["VPC Endpoints\nS3 / CloudWatch / STS / ECR"]
+    ecs --> nat
+    ecs --> vpce
+  end
+
+  subgraph observability["AWS Observability"]
+    amp["Amazon Managed Service for Prometheus\nremote write endpoint"]
+    amg["Amazon Managed Grafana\nk6 dashboard"]
+    cw["CloudWatch\nlogs, runner metrics, alarms"]
+    sns["SNS / ChatOps\nalerts and stop notifications"]
+    amg --> amp
+    cw --> sns
+  end
+
+  ecs -- "k6 metrics\nPrometheus remote write" --> amp
+  ecs -- "stdout / task logs" --> cw
+  ecs -- "summary.json / reports" --> s3
+
+  subgraph prod_account["AWS Account - Production or Staging"]
+    direction TB
+    route53["Route 53 / DNS"]
+    waf["AWS WAF"]
+    cf["CloudFront optional"]
+    alb["ALB / NLB"]
+    app["Application\nECS / EKS / EC2 / Lambda"]
+    db["Data layer\nRDS / DynamoDB / ElastiCache"]
+    route53 --> cf
+    cf --> waf
+    waf --> alb
+    route53 --> alb
+    alb --> app
+    app --> db
+  end
+
+  ecs -- "HTTP/S load\npublic endpoint or private connectivity" --> route53
+  test_vpc -. "VPC Peering / Transit Gateway / PrivateLink\nfor private tests" .- prod_account
